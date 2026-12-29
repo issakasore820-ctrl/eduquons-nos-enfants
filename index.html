@@ -42,6 +42,7 @@ const SUPABASE_URL="https://asiqiwecgugvwppiuzeu.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_onrMaMs3IlBgE5dFMjdS5Q_h3FZ5jgD";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let parentSession=null;
+  let adminAuthorized=false;
 const alphabetData=[['A','Avion'],['B','Bateau'],['C','Chat'],['D','Dauphin'],['E','Éléphant'],['F','Fleur'],['G','Girafe'],['H','Hibou'],['I','Igloo'],['J','Jus'],['K','Koala'],['L','Lion'],['M','Maison'],['N','Nuage'],['O','Oiseau'],['P','Poisson'],['Q','Quatre'],['R','Renard'],['S','Soleil'],['T','Tortue'],['U','Usine'],['V','Vélo'],['W','Wagon'],['X','Xylophone'],['Y','Yaourt'],['Z','Zèbre']];
 const animals=[['🐶','Le chien'],['🐱','Le chat'],['🐮','La vache'],['🦁','Le lion'],['🐘',"L'éléphant"],['🐸','La grenouille'],['🐰','Le lapin'],['🐟','Le poisson']];
 const colors=[['🔴','Rouge'],['🔵','Bleu'],['🟡','Jaune'],['🟢','Vert'],['🟠','Orange'],['🟣','Violet'],['⚫','Noir'],['⚪','Blanc']];
@@ -54,7 +55,7 @@ const songs=[['🎵','Une petite comptine'],['👏','La chanson des mains'],['�
 let current=[],idx=0,category='',age='0 à 1 an';
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-function show(id){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='parent'||id==='admin')refreshStats();window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(id==='admin'&&!adminAuthorized){toast('Accès administrateur refusé.');id='home'}document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='parent'||id==='admin')refreshStats();window.scrollTo({top:0,behavior:'smooth'})}
 function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)}
 function setAge(el,a){age=a;document.querySelectorAll('#ages button').forEach(x=>x.classList.add('soft'));el.classList.remove('soft');document.getElementById('ageLabel').textContent='Parcours sélectionné : '+a}
 async function speak(t){if(!('speechSynthesis'in window)){toast("La voix n'est pas disponible sur cet appareil.");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.82;u.pitch=1.1;speechSynthesis.speak(u);let h=get('edu_history',[]);h.unshift({name:t,category,when:new Date().toLocaleString('fr-FR')});put('edu_history',h.slice(0,30));refreshStats();let child=get('edu_child',null);if(parentSession&&child&&child.id){let {error}=await supabaseClient.from('lesson_progress').upsert({child_id:child.id,lesson_code:(category+':'+t).slice(0,120)},{onConflict:'child_id,lesson_code'});if(error)console.warn('Progression non synchronisée:',error.message)}}
@@ -84,8 +85,9 @@ async function openAdmin(){
     toast("Accès administrateur refusé.");
     show('home');
     return;
-  }
-  show('admin');
+  }adminAuthorized=true;
+show('admin');
+  
 }
   function refreshStats(){let h=get('edu_history',[]),c=get('edu_child',null),cats=[...new Set(h.map(x=>x.category))];document.getElementById('countLessons').textContent=h.length;document.getElementById('countCats').textContent=cats.length;document.getElementById('profileStat').textContent=c?c.name:'À créer';document.getElementById('adminProfiles').textContent=c?1:0;document.getElementById('adminActivities').textContent=h.length;let el=document.getElementById('history');el.innerHTML=h.length?h.slice(0,8).map(x=>`<div class="item"><span><b>${x.name}</b><br><small class="muted">${x.category}</small></span><small class="muted">${x.when}</small></div>`).join(''):'Aucune activité enregistrée pour le moment.'}
 function paymentRequest(){let method=document.getElementById('paymentMethod').value,phone=document.getElementById('payerPhone').value.trim();if(!phone){toast('Indique le numéro du payeur.');return}document.getElementById('paymentState').textContent='Demande de démonstration : '+method+' · '+phone+'. Aucun débit ni confirmation de paiement n’a été effectué. L’intégration officielle reste nécessaire.';toast('Paiement non activé dans cette version.')}
