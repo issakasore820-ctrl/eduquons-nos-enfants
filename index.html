@@ -104,7 +104,7 @@ async function addLesson(){
 }
 
 async function renderAdminLessons(){
-  const {data,error}=await supabaseClient.from('edu_admin_lessons')..select('*')
+  const {data,error}=await supabaseClient.from('edu_admin_lessons').select('*');
   if(error){toast('Erreur de chargement : '+error.message);return;}
   const el=document.getElementById('adminLessonList');
   el.innerHTML=data.length?data.map(x=>'<div class="item"><b>'+String(x.title).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</b><br><small>'+String(x.category).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</small><button class="danger small" onclick="removeLesson(\''+x.id+'\')">Retirer</button></div>').join(''):'Aucune leçon personnalisée.';
