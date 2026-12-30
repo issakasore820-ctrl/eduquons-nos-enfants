@@ -91,8 +91,31 @@ show('admin');
 }
   function refreshStats(){let h=get('edu_history',[]),c=get('edu_child',null),cats=[...new Set(h.map(x=>x.category))];document.getElementById('countLessons').textContent=h.length;document.getElementById('countCats').textContent=cats.length;document.getElementById('profileStat').textContent=c?c.name:'À créer';document.getElementById('adminProfiles').textContent=c?1:0;document.getElementById('adminActivities').textContent=h.length;let el=document.getElementById('history');el.innerHTML=h.length?h.slice(0,8).map(x=>`<div class="item"><span><b>${x.name}</b><br><small class="muted">${x.category}</small></span><small class="muted">${x.when}</small></div>`).join(''):'Aucune activité enregistrée pour le moment.'}
 function paymentRequest(){let method=document.getElementById('paymentMethod').value,phone=document.getElementById('payerPhone').value.trim();if(!phone){toast('Indique le numéro du payeur.');return}document.getElementById('paymentState').textContent='Demande de démonstration : '+method+' · '+phone+'. Aucun débit ni confirmation de paiement n’a été effectué. L’intégration officielle reste nécessaire.';toast('Paiement non activé dans cette version.')}
-function addLesson(){let n=document.getElementById('newLesson').value.trim(),c=document.getElementById('newCategory').value;if(!n){toast('Saisis le nom de la leçon.');return}let a=get('edu_admin_lessons',[]);a.push({name:n,category:c});put('edu_admin_lessons',a);document.getElementById('newLesson').value='';renderAdminLessons();toast('Ajouté à la liste locale de démonstration.')}
-function renderAdminLessons(){let a=get('edu_admin_lessons',[]);document.getElementById('adminLessonList').innerHTML=a.length?a.map((x,i)=>`<div class="item"><span><b>${x.name}</b><br><small class="muted">${x.category}</small></span><button class="danger small" onclick="removeLesson(${i})">Retirer</button></div>`).join(''):'Aucune leçon personnalisée.'}
-function removeLesson(i){let a=get('edu_admin_lessons',[]);a.splice(i,1);put('edu_admin_lessons',a);renderAdminLessons()}
+
+async function addLesson(){
+  const n=document.getElementById('newLesson').value.trim();
+  const c=document.getElementById('newCategory').value;
+  if(!n){toast('Saisis le nom de la leçon.');return;}
+  const {error}=await supabaseClient.from('edu_admin_lessons').insert({title:n,category:c});
+  if(error){toast('Erreur : '+error.message);return;}
+  document.getElementById('newLesson').value='';
+  await renderAdminLessons();
+  toast('Leçon enregistrée dans Supabase !');
+}
+
+async function renderAdminLessons(){
+  const {data,error}=await supabaseClient.from('edu_admin_lessons')..select('*')
+  if(error){toast('Erreur de chargement : '+error.message);return;}
+  const el=document.getElementById('adminLessonList');
+  el.innerHTML=data.length?data.map(x=>'<div class="item"><b>'+String(x.title).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</b><br><small>'+String(x.category).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))+'</small><button class="danger small" onclick="removeLesson(\''+x.id+'\')">Retirer</button></div>').join(''):'Aucune leçon personnalisée.';
+}
+
+async function removeLesson(id){
+  const {error}=await supabaseClient.from('edu_admin_lessons').delete().eq('id',id);
+  if(error){toast('Erreur : '+error.message);return;}
+  await renderAdminLessons();
+  toast('Leçon supprimée.');
+}
+
 refreshStats();renderAdminLessons();
 </script></body></html>
